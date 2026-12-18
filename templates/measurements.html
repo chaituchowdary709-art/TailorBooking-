@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}My Measurements{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 760px; margin: 0 auto;">
+  <h1>Customer Measurements Profile</h1>
+  <p class="muted">
+    Keep your body measurements up to date. Assigned tailors view these measurements
+    to ensure accurate stitching and alterations.
+  </p>
+
+  {% if measurement and measurement.updated_at %}
+    <p class="muted"><strong>Last Updated (UTC):</strong> {{ measurement.updated_at }}</p>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('customer_measurements') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="chest_in">Chest (inches, 20 - 75)</label>
+        <input type="number" step="0.1" min="20" max="75" id="chest_in" name="chest_in" required value="{{ measurement.chest_in if measurement else '' }}" placeholder="38.5">
+      </div>
+      <div class="form-group">
+        <label for="waist_in">Waist (inches, 18 - 70)</label>
+        <input type="number" step="0.1" min="18" max="70" id="waist_in" name="waist_in" required value="{{ measurement.waist_in if measurement else '' }}" placeholder="32.0">
+      </div>
+      <div class="form-group">
+        <label for="hip_in">Hip (inches, 22 - 80)</label>
+        <input type="number" step="0.1" min="22" max="80" id="hip_in" name="hip_in" required value="{{ measurement.hip_in if measurement else '' }}" placeholder="39.0">
+      </div>
+      <div class="form-group">
+        <label for="shoulder_in">Shoulder Width (inches, 10 - 30)</label>
+        <input type="number" step="0.1" min="10" max="30" id="shoulder_in" name="shoulder_in" required value="{{ measurement.shoulder_in if measurement else '' }}" placeholder="17.5">
+      </div>
+      <div class="form-group">
+        <label for="sleeve_in">Sleeve Length (inches, 12 - 42)</label>
+        <input type="number" step="0.1" min="12" max="42" id="sleeve_in" name="sleeve_in" required value="{{ measurement.sleeve_in if measurement else '' }}" placeholder="24.5">
+      </div>
+      <div class="form-group">
+        <label for="inseam_in">Inseam (inches, 15 - 45)</label>
+        <input type="number" step="0.1" min="15" max="45" id="inseam_in" name="inseam_in" required value="{{ measurement.inseam_in if measurement else '' }}" placeholder="31.0">
+      </div>
+      <div class="form-group">
+        <label for="neck_in">Neck Collar (inches, 10 - 26)</label>
+        <input type="number" step="0.1" min="10" max="26" id="neck_in" name="neck_in" required value="{{ measurement.neck_in if measurement else '' }}" placeholder="15.5">
+      </div>
+      <div class="form-group">
+        <label for="height_cm">Height (cm, 90 - 240)</label>
+        <input type="number" step="0.1" min="90" max="240" id="height_cm" name="height_cm" required value="{{ measurement.height_cm if measurement else '' }}" placeholder="174.0">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="fit_preference">Preferred Fit</label>
+      <select id="fit_preference" name="fit_preference" required>
+        {% for fit in fit_preferences %}
+          <option value="{{ fit }}" {% if measurement and measurement.fit_preference == fit %}selected{% endif %}>{{ fit }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="notes">Additional Measurement Notes (Optional)</label>
+      <textarea id="notes" name="notes" rows="3" placeholder="e.g., Slightly tapered trouser leg, extra sleeve allowance for cufflinks.">{{ measurement.notes if measurement else '' }}</textarea>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <button type="submit" class="btn btn-primary">Save Measurements</button>
+      <a href="{{ url_for('customer_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

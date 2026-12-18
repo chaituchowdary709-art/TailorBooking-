@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Cloud-Based Tailoring Appointments &amp; Order Tracking</h1>
+  <p>
+    TailorBooking connects customers, tailors, and administrators on a centralized
+    platform hosted on Amazon EC2 with Amazon DynamoDB storage and Amazon SNS
+    booking notifications.
+  </p>
+  {% if not current_user.user_id %}
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Create Account</a>
+      <a class="btn btn-secondary" href="{{ url_for('login') }}">Sign In</a>
+    </div>
+  {% else %}
+    <div style="margin-top: 1rem;">
+      {% if current_user.role == 'customer' %}
+        <a class="btn btn-primary" href="{{ url_for('customer_dashboard') }}">Go to Customer Dashboard</a>
+        <a class="btn btn-secondary" href="{{ url_for('book_appointment') }}">Book Tailoring Service</a>
+      {% elif current_user.role == 'tailor' %}
+        <a class="btn btn-primary" href="{{ url_for('tailor_dashboard') }}">Go to Tailor Dashboard</a>
+      {% elif current_user.role == 'admin' %}
+        <a class="btn btn-primary" href="{{ url_for('admin_dashboard') }}">Go to Admin Console</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <h2>For Customers</h2>
+    <p class="muted">
+      Save body measurements once, book stitching or alteration appointments,
+      schedule garment pickup and delivery dates, track progress, and submit feedback or escalations.
+    </p>
+  </div>
+  <div class="card">
+    <h2>For Tailors</h2>
+    <p class="muted">
+      Register your tailoring profile for administrator approval, view assigned orders
+      with customer preferences and measurements, and update stitching progress in real time.
+    </p>
+  </div>
+  <div class="card">
+    <h2>For Administrators</h2>
+    <p class="muted">
+      Verify and approve tailor registrations, assign bookings to approved tailors,
+      monitor delivery schedules, review feedback, and resolve customer escalations.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>AWS Architecture Overview</h2>
+  <div class="grid-2">
+    <div>
+      <ul>
+        <li><strong>Amazon EC2 + Gunicorn:</strong> Hosts the Python Flask application behind systemd.</li>
+        <li><strong>AWS IAM Instance Profile:</strong> Supplies temporary AWS credentials without hardcoded keys.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><strong>Amazon DynamoDB:</strong> Stores users, tailor profiles, measurements, orders, and feedback.</li>
+        <li><strong>Amazon SNS:</strong> Publishes automated non-PII booking confirmation notifications.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

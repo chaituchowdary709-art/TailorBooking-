@@ -1,0 +1,37 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TailorBookingDynamoDBAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_Users",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_Users/index/*",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_TailorProfiles",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_TailorProfiles/index/*",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_Measurements",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_Orders",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_Orders/index/*",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_FeedbackEscalations",
+        "arn:aws:dynamodb:<AWS_REGION>:<AWS_ACCOUNT_ID>:table/TailorBooking_FeedbackEscalations/index/*"
+      ]
+    },
+    {
+      "Sid": "TailorBookingSNSNotifications",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:Subscribe"
+      ],
+      "Resource": "arn:aws:sns:<AWS_REGION>:<AWS_ACCOUNT_ID>:TailorBooking-Notifications"
+    }
+  ]
+}

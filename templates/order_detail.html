@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_id }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+    <div>
+      <h1>Order {{ order.order_id }}</h1>
+      <p class="muted" style="margin: 0;">Created {{ order.created_at }} &middot; Last updated {{ order.updated_at }}</p>
+    </div>
+    <div>
+      <span class="badge {% if order.status == 'Delivered' %}badge-delivered{% elif order.status == 'Cancelled' %}badge-cancelled{% elif order.status == 'Pending Assignment' %}badge-pending{% else %}badge-active{% endif %}" style="font-size: 0.95rem; padding: 0.35rem 0.85rem;">
+        {{ order.status }}
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Service &amp; Schedule Details</h2>
+    <table>
+      <tr><th>Customer</th><td>{{ order.customer_name }}</td></tr>
+      <tr><th>Service Type</th><td>{{ order.service_type }}</td></tr>
+      <tr><th>Garment</th><td>{{ order.garment_type }}</td></tr>
+      <tr><th>Assigned Tailor</th><td>{{ order.tailor_name if order.tailor_name else 'Pending Assignment' }}</td></tr>
+      <tr><th>Appointment Date</th><td>{{ order.appointment_date }}</td></tr>
+      <tr><th>Pickup Date</th><td>{{ order.pickup_date }}</td></tr>
+      <tr><th>Target Delivery Date</th><td>{{ order.delivery_date }}</td></tr>
+      <tr><th>Pickup/Delivery Address</th><td>{{ order.pickup_address }}</td></tr>
+      <tr><th>Customer Preferences</th><td>{{ order.preferences if order.preferences else 'None provided' }}</td></tr>
+      <tr><th>Tailor Progress Notes</th><td>{{ order.tailor_notes if order.tailor_notes else 'No tailor notes yet' }}</td></tr>
+      <tr>
+        <th>Amazon SNS Notification</th>
+        <td>
+          {{ order.notification_status }}
+          {% if order.notification_message_id %}
+            <div class="muted">MessageId: {{ order.notification_message_id }}</div>
+          {% endif %}
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Customer Measurements</h2>
+    {% if measurement %}
+      <table>
+        <tr><th>Fit Preference</th><td>{{ measurement.fit_preference }}</td></tr>
+        <tr><th>Chest / Waist / Hip (in)</th><td>{{ measurement.chest_in }} / {{ measurement.waist_in }} / {{ measurement.hip_in }}</td></tr>
+        <tr><th>Shoulder / Sleeve (in)</th><td>{{ measurement.shoulder_in }} / {{ measurement.sleeve_in }}</td></tr>
+        <tr><th>Inseam / Neck (in)</th><td>{{ measurement.inseam_in }} / {{ measurement.neck_in }}</td></tr>
+        <tr><th>Height (cm)</th><td>{{ measurement.height_cm }} cm</td></tr>
+        <tr><th>Notes</th><td>{{ measurement.notes if measurement.notes else 'None' }}</td></tr>
+      </table>
+    {% else %}
+      <p class="muted">No measurements profile saved for this customer yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.role == 'customer' and current_user.user_id == order.customer_id %}
+<div class="card">
+  <h2>Submit Order Feedback or Escalation</h2>
+  <form method="POST" action="{{ url_for('submit_feedback_or_escalation', order_id=order.order_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="record_type">Submission Type</label>
+        <select id="record_type" name="record_type" onchange="toggleRatingField()" required>
+          <option value="feedback">Service Feedback</option>
+          <option value="escalation">Raise Escalation / Issue</option>
+        </select>
+      </div>
+      <div class="form-group" id="rating-group">
+        <label for="rating">Rating (1 = Poor, 5 = Excellent)</label>
+        <select id="rating" name="rating">
+          <option value="5">5 - Excellent</option>
+          <option value="4">4 - Good</option>
+          <option value="3">3 - Satisfactory</option>
+          <option value="2">2 - Needs Improvement</option>
+          <option value="1">1 - Poor</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="subject">Subject</label>
+      <input type="text" id="subject" name="subject" required placeholder="Brief summary of your feedback or issue">
+    </div>
+
+    <div class="form-group">
+      <label for="message">Details</label>
+      <textarea id="message" name="message" rows="3" required placeholder="Describe your tailoring experience or issue for the administrator."></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+  </form>
+</div>
+<script>
+  function toggleRatingField() {
+    var type = document.getElementById("record_type").value;
+    document.getElementById("rating-group").style.display = type === "feedback" ? "block" : "none";
+  }
+  toggleRatingField();
+</script>
+{% endif %}
+
+<div class="card">
+  <h2>Feedback &amp; Escalation History</h2>
+  {% if records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Subject &amp; Details</th>
+            <th>Rating</th>
+            <th>Status</th>
+            <th>Admin Response</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in records %}
+          <tr>
+            <td><span class="badge">{{ rec.record_type|capitalize }}</span></td>
+            <td>
+              <strong>{{ rec.subject }}</strong>
+              <div>{{ rec.message }}</div>
+              <div class="muted">{{ rec.created_at }}</div>
+            </td>
+            <td>{% if rec.record_type == 'feedback' %}{{ rec.rating }} / 5{% else %}&mdash;{% endif %}</td>
+            <td>
+              <span class="badge {% if rec.status == 'Resolved' %}badge-resolved{% elif rec.status == 'Open' %}badge-open{% else %}badge-active{% endif %}">
+                {{ rec.status }}
+              </span>
+            </td>
+            <td>{{ rec.admin_response if rec.admin_response else 'Pending review' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No feedback or escalations submitted for this order.</p>
+  {% endif %}
+</div>
+{% endblock %}

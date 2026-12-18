@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 620px; margin: 0 auto;">
+  <h1>Create a TailorBooking Account</h1>
+  <p class="muted">
+    Register as a customer to book tailoring services, or as a tailor (requires administrator approval).
+  </p>
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="role">Account Type</label>
+      <select id="role" name="role" onchange="toggleTailorFields()" required>
+        <option value="customer" {% if request.form.get('role') != 'tailor' %}selected{% endif %}>Customer</option>
+        <option value="tailor" {% if request.form.get('role') == 'tailor' %}selected{% endif %}>Tailor (Requires Admin Approval)</option>
+      </select>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" required value="{{ request.form.get('full_name', '') }}" placeholder="Alex Rivera">
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <input type="text" id="phone" name="phone" required value="{{ request.form.get('phone', '') }}" placeholder="555-0142">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" required value="{{ request.form.get('email', '') }}" placeholder="alex@example.com">
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="password">Password (min 8 chars)</label>
+        <input type="password" id="password" name="password" required minlength="8">
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required minlength="8">
+      </div>
+    </div>
+
+    <div id="tailor-fields" style="display: none; border-top: 1px solid #e5e7eb; padding-top: 1rem; margin-top: 0.5rem;">
+      <h2>Tailor Profile Information</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="specialty">Specialty</label>
+          <input type="text" id="specialty" name="specialty" value="{{ request.form.get('specialty', '') }}" placeholder="Bespoke Suits &amp; Alterations">
+        </div>
+        <div class="form-group">
+          <label for="experience_years">Years of Experience</label>
+          <input type="number" id="experience_years" name="experience_years" min="0" max="70" value="{{ request.form.get('experience_years', '3') }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="shop_location">Shop Location / Area</label>
+        <input type="text" id="shop_location" name="shop_location" value="{{ request.form.get('shop_location', '') }}" placeholder="Downtown Studio - East Wing">
+      </div>
+      <div class="form-group">
+        <label for="bio">Short Bio (Optional)</label>
+        <textarea id="bio" name="bio" rows="3" placeholder="Describe your tailoring background and garment expertise.">{{ request.form.get('bio', '') }}</textarea>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Create Account</button>
+  </form>
+</div>
+
+<script>
+  function toggleTailorFields() {
+    var role = document.getElementById("role").value;
+    var box = document.getElementById("tailor-fields");
+    var specialty = document.getElementById("specialty");
+    var shop = document.getElementById("shop_location");
+    var exp = document.getElementById("experience_years");
+    var isTailor = role === "tailor";
+    box.style.display = isTailor ? "block" : "none";
+    specialty.required = isTailor;
+    shop.required = isTailor;
+    exp.required = isTailor;
+  }
+  toggleTailorFields();
+</script>
+{% endblock %}

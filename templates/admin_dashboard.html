@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Admin Console{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Administrator Console</h1>
+  <p class="muted" style="margin: 0;">Approve tailor accounts, assign bookings, manage escalations, and test Amazon SNS email subscriptions.</p>
+</div>
+
+<div class="grid-3" style="margin-bottom: 1.25rem;">
+  <div class="stat-box">
+    <div class="stat-label">Pending Tailor Approvals</div>
+    <div class="stat-value">{{ pending_tailors|length }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Total Bookings</div>
+    <div class="stat-value">{{ orders|length }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Escalations / Feedback</div>
+    <div class="stat-value">{{ escalations|length }} / {{ feedbacks|length }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Amazon SNS Email Subscription Helper</h2>
+  {% if sns_configured %}
+    <p class="muted">
+      Subscribe a test email address to the configured SNS topic. Amazon SNS sends a confirmation email
+      that the recipient must confirm before receiving booking notifications. Enable the recipient filter
+      to route only notifications matching that email address.
+    </p>
+    <form method="POST" action="{{ url_for('admin_sns_subscribe') }}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="flex: 1; min-width: 240px;">
+        <label for="sns_email">Subscriber Email</label>
+        <input type="email" id="sns_email" name="email" required placeholder="student@example.com">
+      </div>
+      <div style="padding-bottom: 0.55rem;">
+        <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0;">
+          <input type="checkbox" name="use_filter" checked style="width: auto;"> Filter by recipient_email
+        </label>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Subscribe Email</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="alert alert-warning" style="margin-bottom: 0;">
+      <code>SNS_TOPIC_ARN</code> is not set in the environment. Configure it in <code>.env</code> and restart Gunicorn to enable SNS notifications.
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Tailor Registrations ({{ all_tailors|length }})</h2>
+  {% if all_tailors %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tailor</th>
+            <th>Specialty &amp; Location</th>
+            <th>Experience</th>
+            <th>Status</th>
+            <th>Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in all_tailors %}
+          <tr>
+            <td>
+              <strong>{{ t.full_name }}</strong>
+              <div class="muted">{{ t.email }}</div>
+            </td>
+            <td>
+              <div>{{ t.specialty }}</div>
+              <div class="muted">{{ t.shop_location }}</div>
+            </td>
+            <td>{{ t.experience_years }} yrs</td>
+            <td>
+              <span class="badge {% if t.approval_status == 'Approved' %}badge-approved{% elif t.approval_status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+                {{ t.approval_status }}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                <form method="POST" action="{{ url_for('admin_tailor_decision', tailor_id=t.tailor_id) }}" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="decision" value="Approved">
+                  <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin_tailor_decision', tailor_id=t.tailor_id) }}" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="decision" value="Rejected">
+                  <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No tailor registrations found.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>All Bookings &amp; Tailor Assignment ({{ orders|length }})</h2>
+  {% if orders %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer &amp; Service</th>
+            <th>Schedule</th>
+            <th>Status</th>
+            <th>Assign Tailor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td><strong><a href="{{ url_for('order_detail', order_id=order.order_id) }}">{{ order.order_id }}</a></strong></td>
+            <td>
+              <div>{{ order.customer_name }}</div>
+              <div class="muted">{{ order.service_type }} ({{ order.garment_type }})</div>
+            </td>
+            <td>
+              <div>Appt: {{ order.appointment_date }}</div>
+              <div>Pickup: {{ order.pickup_date }}</div>
+              <div>Delivery: {{ order.delivery_date }}</div>
+            </td>
+            <td>
+              <span class="badge {% if order.status == 'Delivered' %}badge-delivered{% elif order.status == 'Cancelled' %}badge-cancelled{% elif order.status == 'Pending Assignment' %}badge-pending{% else %}badge-active{% endif %}">
+                {{ order.status }}
+              </span>
+              <div class="muted">{{ order.tailor_name if order.tailor_name else 'Unassigned' }}</div>
+            </td>
+            <td>
+              {% if order.status != 'Cancelled' and approved_tailors %}
+                <form method="POST" action="{{ url_for('admin_assign_tailor', order_id=order.order_id) }}" style="display: flex; gap: 0.4rem; align-items: center;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="tailor_id" required style="min-width: 150px;">
+                    <option value="">Select Tailor</option>
+                    {% for t in approved_tailors %}
+                      <option value="{{ t.tailor_id }}" {% if order.tailor_id == t.tailor_id %}selected{% endif %}>{{ t.full_name }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Assign</button>
+                </form>
+              {% elif order.status == 'Cancelled' %}
+                <span class="muted">Cancelled</span>
+              {% else %}
+                <span class="muted">Approve a tailor first</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No bookings created yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Customer Escalations &amp; Feedback</h2>
+  {% set combined_records = escalations + feedbacks %}
+  {% if combined_records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Type &amp; Order</th>
+            <th>Customer Message</th>
+            <th>Status</th>
+            <th>Update / Respond</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in combined_records %}
+          <tr>
+            <td>
+              <span class="badge">{{ rec.record_type|capitalize }}</span>
+              <div><a href="{{ url_for('order_detail', order_id=rec.order_id) }}">{{ rec.order_id }}</a></div>
+              {% if rec.record_type == 'feedback' %}
+                <div class="muted">Rating: {{ rec.rating }}/5</div>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ rec.subject }}</strong> &mdash; {{ rec.customer_name }}
+              <div>{{ rec.message }}</div>
+              <div class="muted">{{ rec.created_at }}</div>
+            </td>
+            <td>
+              <span class="badge {% if rec.status == 'Resolved' %}badge-resolved{% elif rec.status == 'Open' %}badge-open{% else %}badge-active{% endif %}">
+                {{ rec.status }}
+              </span>
+            </td>
+            <td style="min-width: 240px;">
+              <form method="POST" action="{{ url_for('admin_resolve_record', record_id=rec.record_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group" style="margin-bottom: 0.45rem;">
+                  <select name="status" required>
+                    {% if rec.record_type == 'feedback' %}
+                      <option value="Submitted" {% if rec.status == 'Submitted' %}selected{% endif %}>Submitted</option>
+                    {% endif %}
+                    {% for est in escalation_statuses %}
+                      <option value="{{ est }}" {% if rec.status == est %}selected{% endif %}>{{ est }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.45rem;">
+                  <input type="text" name="admin_response" value="{{ rec.admin_response }}" placeholder="Admin resolution / response">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Save Response</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No escalations or customer feedback submitted yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

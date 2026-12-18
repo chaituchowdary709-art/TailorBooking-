@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+    <div>
+      <h1>Welcome, {{ current_user.full_name }}</h1>
+      <p class="muted" style="margin: 0;">Manage your body measurements, tailoring bookings, and delivery schedules.</p>
+    </div>
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <a href="{{ url_for('customer_measurements') }}" class="btn btn-secondary">
+        {% if measurement %}Update Measurements{% else %}Add Measurements{% endif %}
+      </a>
+      <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">+ Book Appointment</a>
+    </div>
+  </div>
+</div>
+
+<div class="grid-3" style="margin-bottom: 1.25rem;">
+  <div class="stat-box">
+    <div class="stat-label">Total Bookings</div>
+    <div class="stat-value">{{ orders|length }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Active Orders</div>
+    <div class="stat-value">{{ active_count }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Measurements Profile</div>
+    <div class="stat-value" style="font-size: 1.15rem; padding-top: 0.35rem;">
+      {% if measurement %}
+        Saved ({{ measurement.fit_preference }})
+      {% else %}
+        Not Saved Yet
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if not measurement %}
+<div class="alert alert-warning">
+  You have not saved your body measurements yet.
+  <a href="{{ url_for('customer_measurements') }}">Save your measurements now</a>
+  so tailors can inspect your fit preferences on assigned orders.
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>My Tailoring Orders</h2>
+  {% if orders %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Service &amp; Garment</th>
+            <th>Tailor</th>
+            <th>Schedule (Appt / Pickup / Delivery)</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td><strong><a href="{{ url_for('order_detail', order_id=order.order_id) }}">{{ order.order_id }}</a></strong></td>
+            <td>
+              <div>{{ order.service_type }}</div>
+              <div class="muted">{{ order.garment_type }}</div>
+            </td>
+            <td>{{ order.tailor_name if order.tailor_name else 'Pending Assignment' }}</td>
+            <td>
+              <div>Appt: {{ order.appointment_date }}</div>
+              <div>Pickup: {{ order.pickup_date }}</div>
+              <div>Delivery: {{ order.delivery_date }}</div>
+            </td>
+            <td>
+              {% set st = order.status %}
+              <span class="badge {% if st == 'Delivered' %}badge-delivered{% elif st == 'Cancelled' %}badge-cancelled{% elif st == 'Pending Assignment' %}badge-pending{% else %}badge-active{% endif %}">
+                {{ st }}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('order_detail', order_id=order.order_id) }}">Track / Details</a>
+                {% if order.status in ('Pending Assignment', 'Assigned') %}
+                  <form method="POST" action="{{ url_for('cancel_order', order_id=order.order_id) }}" class="inline-form" onsubmit="return confirm('Cancel order {{ order.order_id }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">You have no bookings yet. <a href="{{ url_for('book_appointment') }}">Book your first tailoring appointment</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

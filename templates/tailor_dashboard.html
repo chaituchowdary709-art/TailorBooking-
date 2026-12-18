@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Tailor Dashboard{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Tailor Workspace &mdash; {{ current_user.full_name }}</h1>
+  {% if profile %}
+    <p class="muted" style="margin-bottom: 0.5rem;">
+      Specialty: <strong>{{ profile.specialty }}</strong> &middot;
+      Location: <strong>{{ profile.shop_location }}</strong> &middot;
+      Experience: <strong>{{ profile.experience_years }} yrs</strong>
+    </p>
+    <div>
+      Approval Status:
+      <span class="badge {% if profile.approval_status == 'Approved' %}badge-approved{% elif profile.approval_status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+        {{ profile.approval_status }}
+      </span>
+    </div>
+  {% endif %}
+</div>
+
+{% if not profile or profile.approval_status != 'Approved' %}
+  <div class="alert alert-warning">
+    {% if profile and profile.approval_status == 'Rejected' %}
+      Your tailor registration was not approved by the administrator. Please contact support for details.
+    {% else %}
+      Your tailor profile is currently <strong>Pending</strong> administrator approval. Once approved, assigned orders will appear here.
+    {% endif %}
+  </div>
+{% else %}
+  <div class="card">
+    <h2>Assigned Tailoring Orders ({{ orders|length }})</h2>
+    {% if orders %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer &amp; Garment</th>
+              <th>Schedule</th>
+              <th>Preferences</th>
+              <th>Update Progress</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td>
+                <strong><a href="{{ url_for('order_detail', order_id=order.order_id) }}">{{ order.order_id }}</a></strong>
+                <div style="margin-top: 0.35rem;">
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('order_detail', order_id=order.order_id) }}">View Measurements</a>
+                </div>
+              </td>
+              <td>
+                <div><strong>{{ order.customer_name }}</strong></div>
+                <div>{{ order.service_type }} &mdash; {{ order.garment_type }}</div>
+                <div class="muted">Status: <strong>{{ order.status }}</strong></div>
+              </td>
+              <td>
+                <div>Appt: {{ order.appointment_date }}</div>
+                <div>Pickup: {{ order.pickup_date }}</div>
+                <div>Delivery: {{ order.delivery_date }}</div>
+              </td>
+              <td>{{ order.preferences if order.preferences else 'No special notes' }}</td>
+              <td style="min-width: 260px;">
+                {% if order.status == 'Cancelled' %}
+                  <span class="badge badge-cancelled">Cancelled by Customer</span>
+                {% else %}
+                  <form method="POST" action="{{ url_for('tailor_update_order', order_id=order.order_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                      <label for="status-{{ order.order_id }}">Progress Stage</label>
+                      <select id="status-{{ order.order_id }}" name="status" required>
+                        {% for st in tailor_statuses %}
+                          <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                      <label for="dd-{{ order.order_id }}">Delivery Date</label>
+                      <input type="date" id="dd-{{ order.order_id }}" name="delivery_date" value="{{ order.delivery_date }}" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                      <label for="notes-{{ order.order_id }}">Tailor Notes</label>
+                      <input type="text" id="notes-{{ order.order_id }}" name="tailor_notes" value="{{ order.tailor_notes }}" placeholder="Stitching/fitting update">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Update</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No orders are assigned to you yet.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}
